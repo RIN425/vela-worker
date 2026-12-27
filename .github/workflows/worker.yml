@@ -14,14 +14,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run command
-        run: ${{ inputs.command }}
+        run: |
+          mkdir -p output
+          ${{ inputs.command }} > output/result.txt 2>&1
       - name: Upload output
-        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: output
-          path: |
-            output/
-            *.txt
-            *.json
+          name: result
+          path: output/
           if-no-files-found: ignore
