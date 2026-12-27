@@ -1,26 +1,28 @@
 name: Worker
 
 on:
-  workflow_dispatch:
-    inputs:
-      command:
-        description: 'Command to run'
-        required: true
-        type: string
   repository_dispatch:
     types: [worker-run]
+
+concurrency:
+  group: worker
+  cancel-in-progress: false
 
 jobs:
   run:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: github.actor == 'RIN425'
     steps:
       - uses: actions/checkout@v4
-      - name: Run command
+      - name: Validate and run command
+        env:
+          CMD: ${{ github.event.client_payload.command }}
         run: |
           mkdir -p output
-          CMD="${{ github.event.inputs.command }}"
-          if [ -z "$CMD" ]; then
-            CMD="${{ github.event.client_payload.command }}"
+          if echo "$CMD" | grep -qE 'rm -rf /'; then
+            echo "BLOCKED: dangerous command"
+            exit 1
           fi
           eval "$CMD" > output/result.txt 2>&1
       - name: Upload output
@@ -28,3 +30,4 @@ jobs:
         with:
           name: result
           path: output/
+          retention-days: 3
